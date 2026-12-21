@@ -18,7 +18,7 @@
 <form class="panel" id="form"><label for="url">Enlace del video</label><input type="url" id="url" placeholder="https://..." required><button>Analizar enlace</button><div id="result" role="status" aria-live="polite"></div></form>
 <div class="platforms"><span>YouTube</span><span>Facebook</span><span>Instagram</span><span>TikTok</span></div>
 <p>Usa las opciones de guardado o exportación que ofrece cada plataforma para tu contenido propio o autorizado. Esta versión no extrae archivos directamente de las redes sociales.</p>
-</main>
+<section class="panel" aria-labelledby="direct-title"><h2 id="direct-title">Guardar un archivo de video</h2><p>Si tienes un enlace HTTPS directo a un archivo MP4, WebM o MOV que puedes descargar, guárdalo aquí. El servidor de origen debe permitir el acceso desde tu navegador.</p><form id="direct-form"><label for="direct-url">Enlace directo al archivo</label><input id="direct-url" type="url" placeholder="https://ejemplo.com/video.mp4" required><label style="margin-top:15px;font-weight:400"><input type="checkbox" id="rights" required style="width:auto"> Tengo derecho a descargar este archivo.</label><button id="save-video">Guardar video</button><p id="direct-status" role="status" aria-live="polite"></p></form></section></main>
 <footer>HuxDownload · Prototipo inicial. Los enlaces se analizan localmente en tu navegador.</footer>
 <script>
 const platforms=[
@@ -34,5 +34,22 @@ const host=url.hostname.toLowerCase();const p=platforms.find(p=>p.domains.some(d
 if(!p){result.textContent='Este enlace no pertenece a una plataforma compatible.';return;}
 const title=document.createElement('strong');title.textContent=p.name+' detectado';const desc=document.createElement('p');desc.textContent=p.message;const a=document.createElement('a');a.href=p.help;a.textContent='Consultar opciones oficiales';a.target='_blank';a.rel='noopener noreferrer';result.append(title,desc,a);
 }catch{result.textContent='Introduce un enlace válido de una plataforma compatible.';}
+});
+document.getElementById('direct-form').addEventListener('submit',async e=>{
+e.preventDefault();const status=document.getElementById('direct-status'),button=document.getElementById('save-video');let objectUrl;
+try{
+const url=new URL(document.getElementById('direct-url').value.trim());
+if(url.protocol!=='https:'||url.username||url.password||!/\.(mp4|webm|mov)$/i.test(url.pathname))throw new Error('Introduce un enlace HTTPS directo a un archivo MP4, WebM o MOV.');
+button.disabled=true;status.textContent='Descargando archivo…';
+const response=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'});
+if(!response.ok)throw new Error('El servidor no permitió descargar el archivo.');
+if(!/^video\/(mp4|webm|quicktime)(;|$)/i.test(response.headers.get('content-type')||''))throw new Error('El enlace no devolvió un archivo de video compatible.');
+const limit=100*1024*1024;if(Number(response.headers.get('content-length'))>limit)throw new Error('El límite de esta versión es 100 MB.');
+if(!response.body)throw new Error('Este navegador no admite la lectura del archivo.');
+const reader=response.body.getReader(),chunks=[];let total=0;
+while(true){const {done,value}=await reader.read();if(done)break;total+=value.byteLength;if(total>limit){await reader.cancel();throw new Error('El límite de esta versión es 100 MB.');}chunks.push(value);}
+objectUrl=URL.createObjectURL(new Blob(chunks,{type:response.headers.get('content-type')}));const a=document.createElement('a');a.href=objectUrl;a.download=url.pathname.split('/').pop().replace(/[^a-zA-Z0-9._-]/g,'_')||'video.mp4';document.body.append(a);a.click();a.remove();status.textContent='Archivo preparado. Revisa las descargas de tu navegador.';
+}catch(err){status.textContent=err instanceof TypeError?'No se pudo acceder al archivo. El servidor debe permitir descargas desde este sitio (CORS) y no redirigir la solicitud.':err.message;}
+finally{button.disabled=false;if(objectUrl)setTimeout(()=>URL.revokeObjectURL(objectUrl),60000);}
 });
 </script></body></html>

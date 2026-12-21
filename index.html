@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="HuxDownload: encuentra opciones oficiales para guardar y gestionar tus videos.">
+<title>HuxDownload</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif;background:#0c1322;color:#f4f7ff;min-height:100vh}header,main,footer{max-width:760px;margin:auto;padding:24px}header{font-size:22px;font-weight:800}header span{color:#67e8f9}main{padding-top:64px}h1{font-size:clamp(35px,7vw,60px);line-height:1.05;letter-spacing:-.04em;margin:12px 0}p{color:#b9c5d9;line-height:1.6}.panel{background:#162136;border:1px solid #34445e;border-radius:20px;padding:22px;margin:30px 0}label{display:block;margin-bottom:10px;font-weight:650}input,button{width:100%;padding:15px;font:inherit;border-radius:12px}input{background:#0c1322;color:white;border:1px solid #526481}button{background:#67e8f9;color:#071723;border:0;font-weight:750;margin-top:12px;cursor:pointer}a{color:#67e8f9}#result{line-height:1.6;margin-top:18px;overflow-wrap:anywhere}.platforms{display:flex;flex-wrap:wrap;gap:9px}.platforms span{background:#162136;border-radius:20px;padding:8px 13px;color:#d5def0}footer{font-size:13px;color:#aab7cb}
+</style>
+</head>
+<body>
+<header>Hux<span>Download</span></header>
+<main>
+<p>Una herramienta para tus videos</p>
+<h1>Tu contenido, a tu alcance.</h1>
+<p>Pega un enlace para identificar la plataforma y consultar sus opciones oficiales de descarga o exportación.</p>
+<form class="panel" id="form"><label for="url">Enlace del video</label><input type="url" id="url" placeholder="https://..." required><button>Analizar enlace</button><div id="result" role="status" aria-live="polite"></div></form>
+<div class="platforms"><span>YouTube</span><span>Facebook</span><span>Instagram</span><span>TikTok</span></div>
+<p>Usa las opciones de guardado o exportación que ofrece cada plataforma para tu contenido propio o autorizado. Esta versión no extrae archivos directamente de las redes sociales.</p>
+</main>
+<footer>HuxDownload · Prototipo inicial. Los enlaces se analizan localmente en tu navegador.</footer>
+<script>
+const platforms=[
+{domains:['youtube.com','youtu.be'],name:'YouTube',help:'https://studio.youtube.com/',message:'Para tus propios videos, consulta las opciones de descarga en YouTube Studio.'},
+{domains:['facebook.com','fb.watch'],name:'Facebook',help:'https://www.facebook.com/help/',message:'Consulta las opciones de descarga o exportación de tu contenido en Facebook.'},
+{domains:['instagram.com'],name:'Instagram',help:'https://help.instagram.com/',message:'Consulta las opciones de exportación de tu información o de guardado autorizado.'},
+{domains:['tiktok.com'],name:'TikTok',help:'https://support.tiktok.com/',message:'Usa Guardar video en TikTok cuando el creador y la plataforma lo permitan.'}
+];
+document.getElementById('form').addEventListener('submit',e=>{
+e.preventDefault();const result=document.getElementById('result');result.replaceChildren();
+try{const url=new URL(document.getElementById('url').value.trim());if(!['https:','http:'].includes(url.protocol)||url.username||url.password)throw Error();
+const host=url.hostname.toLowerCase();const p=platforms.find(p=>p.domains.some(d=>host===d||host.endsWith('.'+d)));
+if(!p){result.textContent='Este enlace no pertenece a una plataforma compatible.';return;}
+const title=document.createElement('strong');title.textContent=p.name+' detectado';const desc=document.createElement('p');desc.textContent=p.message;const a=document.createElement('a');a.href=p.help;a.textContent='Consultar opciones oficiales';a.target='_blank';a.rel='noopener noreferrer';result.append(title,desc,a);
+}catch{result.textContent='Introduce un enlace válido de una plataforma compatible.';}
+});
+</script></body></html>
